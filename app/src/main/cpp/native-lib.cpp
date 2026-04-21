@@ -39,10 +39,10 @@ Java_com_example_jni_MainActivity_testSocket(
     servaddr.sin_port = htons(80);
     servaddr.sin_addr.s_addr = inet_addr("8.8.8.8");
 
-    // We won't actually connect to avoid blocking/network issues in this demo,
-    // but this shows the setup.
+    // This part demonstrates the setup required for networking
+    // In a real exploit or tool, this would be followed by connect(), send(), etc.
     close(sockfd);
-    return env->NewStringUTF("Socket created and closed successfully");
+    return env->NewStringUTF("Socket successfully created and closed (Network Skills Demo)");
 }
 
 // Demonstrate Kernel/Process knowledge: Reading /proc/self/maps to show ASLR
@@ -56,7 +56,7 @@ Java_com_example_jni_MainActivity_getMemoryMap(
     }
 
     char line[256];
-    std::string result = "Memory Maps (First few lines):\n";
+    std::string result = "ASLR Demo - Memory Maps:\n";
     int count = 0;
     while (fgets(line, sizeof(line), fp) && count < 10) {
         result += line;
@@ -71,10 +71,20 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_example_jni_MainActivity_checkSecurity(
         JNIEnv* env,
         jobject /* this */) {
-    // Basic check for common debugger/RE indicators
-    // (This is a simplified POC)
-    if (access("/system/bin/su", F_OK) == 0) {
-        return env->NewStringUTF("Rooted device detected");
+    // Check for common indicators used in vulnerability research/RE
+    std::string report = "Security Analysis:\n";
+
+    // Check for root
+    if (access("/system/bin/su", F_OK) == 0 || access("/system/xbin/su", F_OK) == 0) {
+        report += "- Rooted device/su binary found\n";
+    } else {
+        report += "- No standard root binaries found\n";
     }
-    return env->NewStringUTF("Device security check passed");
+
+    // Check for common reverse engineering tools/files
+    if (access("/data/local/tmp/frida-server", F_OK) == 0) {
+        report += "- Frida server detected (RE Tool)\n";
+    }
+
+    return env->NewStringUTF(report.c_str());
 }
